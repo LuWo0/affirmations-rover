@@ -102,6 +102,9 @@ int main(void) {
 	i2c_scan();
 
 	printf("hello\r\n");
+	audio_init();
+	HAL_Delay(2000);
+	audio_play_track(1);
 	/* USER CODE END 2 */
 
 	/* Initialize leds */
