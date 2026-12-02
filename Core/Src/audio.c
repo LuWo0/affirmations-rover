@@ -1,9 +1,10 @@
 #include "audio.h"
-#include <math.h>
+#include "main.h"
 
 void audio_init(void) {
-	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN;
+	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN;
 	RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
+	GPIOB->MODER &= ~GPIO_MODER_MODE5;
 
 	GPIOA->MODER = (GPIOA->MODER & ~GPIO_MODER_MODE9)
 			| (2 << GPIO_MODER_MODE9_Pos);
@@ -29,12 +30,17 @@ void audio_play_track(uint16_t track) {
 	frame[7] = (uint8_t) (checksum >> 8);
 	frame[8] = (uint8_t) checksum;
 	frame[9] = 0xEF;
+
 	for (int i = 0; i < 10; i++) {
-			printf("%02X ", frame[i]);
-			while ((USART1->ISR & USART_ISR_TXE) == 0)
-				;
-			USART1->TDR = frame[i];
-		}
+		printf("%02X ", frame[i]);
+		while ((USART1->ISR & USART_ISR_TXE) == 0)
+			;
+		USART1->TDR = frame[i];
+	}
 	printf("\r\n");
 
+}
+
+int audio_is_busy(void) {
+	return (GPIOB->IDR & (1 << 5)) == 0;
 }

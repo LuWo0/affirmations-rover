@@ -24,6 +24,7 @@
 #include "i2c.h"
 #include "tof.h"
 #include "oled.h"
+#include "audio.h"
 #include "VL53L1X_api.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -95,16 +96,23 @@ int main(void) {
 	MX_GPIO_Init();
 	/* USER CODE BEGIN 2 */
 	console_init();
+	printf("hello\r\n");
+	audio_init();
+	HAL_Delay(2000);
+	printf("idle %d\r\n", audio_is_busy());
+	audio_play_track(1);
+
+	// TODO: Check the value of idle to figure out if the wires are flipped.
+//	for (int sample = 0; sample < 20; sample++) {
+//		printf("%d", audio_is_busy());
+//		HAL_Delay(100);
+//	}
+	printf("\r\n");
 	i2c_init();
 	oled_init();
 	oled_show_line("PLEASE WORK");
 	tof_init();
 	i2c_scan();
-
-	printf("hello\r\n");
-	audio_init();
-	HAL_Delay(2000);
-	audio_play_track(1);
 	/* USER CODE END 2 */
 
 	/* Initialize leds */
