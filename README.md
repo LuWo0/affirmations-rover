@@ -3,7 +3,7 @@ name: Work Without Chassis
 overview: "The chassis is still out. The DFPlayer Mini and 1000 µF capacitors are in hand, so the sensor partner can wire USART1, BUSY, the speaker, and the supply capacitor. The drive partner still has no motors."
 todos:
   - id: sensor-bench
-    content: "Sensor partner now: I2C scan, VL53L1X millimeters, OLED line, tape-measure band, affirmation table, SD card files, DFPlayer on USART1 with BUSY and the 1000 µF cap"
+    content: "Sensor partner now: I2C scan, VL53L1X millimeters, OLED face, tape-measure band, affirmation table, SD card files, DFPlayer on USART1 with BUSY and the 1000 µF cap"
     status: pending
   - id: drive-bench
     content: "Drive partner now: servo wave on TIM1, TB6612 output-voltage test with no motors, drive_set_speed and drive_stop"
@@ -31,10 +31,11 @@ Luis, on their own Nucleo. This is the critical path.
 
 - [x] I2C1 on PB8 (D15) and PB9 (D14). Scan the bus. Pass is `0x29` (VL53L1X) and `0x3D` (OLED) on the same chain. The STEMMA boards already have pull-ups. This OLED answers at `0x3D` because SA0 is strapped high.
 - [x] Wrap ST’s VL53L1X ultra lite driver and print millimeters on USART2. Long range is on. A hand moving toward the sensor is the test.
-- [x] `oled_show_line` with one short string, the same text you will later store next to each clip.
+- [x] `oled_show_line` with one short string. That call proved the display answers.
+- [ ] OLED face. A resting face while the rover drives. A speaking face while a clip plays. The spoken sentence stays in the mp3.
 - [x] Tape-measure table at 20, 40, 60, 80, and 100 cm, in `band.h`. Locked from the printed millimeters: `STOP_NEAR_MM` 235, `STOP_FAR_MM` 520.
 - [ ] Ignore readings under 80 mm. Require 5 samples in a row, 50 ms apart, before a trigger.
-- [ ] `affirmations.c`: 8 to 12 lines, each with a track number.
+- [ ] `affirmations.c`: 8 to 12 clips, each with a track number and the spoken sentence.
 - [ ] On a computer, format the microSD FAT32 and put `mp3/0001.mp3` onward on it.
 - [ ] `audio_play_track` logs the DFPlayer command bytes to USART2 and sends them on USART1.
 - [ ] Wire the player. `audio_is_busy` reads PB5. Until that wire is on, the 3-second stand-in is enough to keep the state machine moving.
@@ -57,10 +58,10 @@ Andres, on their own Nucleo. Still no motors.
 
 Together, Friday Nov 20, one Nucleo. This is the stand-in for the rover demo.
 
-- [ ] Hand enters the calibrated band: motors commanded stop (watch the meter or the printf), OLED shows one affirmation, servo waves once, the player speaks that track, and a second hand-wave during the clip does not start another line.
+- [ ] Hand enters the calibrated band: motors commanded stop (watch the meter or the printf), OLED shows the speaking face, servo waves once, the player speaks that track, and a second hand-wave during the clip does not start another line.
 - [ ] Hand leaves, the band stays clear about 500 ms, and a later entry is allowed to trigger again.
 - [ ] `rover.c` calls `audio_play_track` / `audio_is_busy` and `drive_set_speed`. It does not contain a special case for the missing chassis. Swapping in the real motors later is a driver change, not a state-machine rewrite.
-- [ ] If the player is not on this Nucleo yet, `audio_is_busy` may still be the 3-second stand-in. The OLED line and the track number stay paired either way.
+- [ ] If the player is not on this Nucleo yet, `audio_is_busy` may still be the 3-second stand-in. The OLED shows the speaking face for that stand-in too.
 
 ```mermaid
 stateDiagram-v2

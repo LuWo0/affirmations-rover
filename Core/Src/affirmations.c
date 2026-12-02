@@ -1,5 +1,7 @@
 #include "affirmations.h"
 
+// TODO: Add more affirmations, but we may not need this since we are not displaying them to the screen
+
 static const Affirmation affirmations[LINES] = {
 		{1, "This is a test"},
 		{2, "If a mediocre middle-aged man can do it with confidence, you can do it with spite."},
