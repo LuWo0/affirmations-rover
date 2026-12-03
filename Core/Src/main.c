@@ -97,10 +97,10 @@ int main(void) {
 	/* USER CODE BEGIN 2 */
 	console_init();
 	printf("hello\r\n");
-	audio_init();
-	HAL_Delay(2000);
-	printf("idle %d\r\n", audio_is_busy());
-	audio_play_track(1);
+//	audio_init();
+//	HAL_Delay(2000);
+//	printf("idle %d\r\n", audio_is_busy());
+//	audio_play_track(1);
 
 	// TODO: Check the value of idle to figure out if the wires are flipped.
 //	for (int sample = 0; sample < 20; sample++) {
@@ -110,7 +110,8 @@ int main(void) {
 	printf("\r\n");
 	i2c_init();
 	oled_init();
-	oled_show_line("PLEASE WORK");
+//	oled_show_line("HI");
+	oled_show_rest();
 	tof_init();
 	i2c_scan();
 	/* USER CODE END 2 */

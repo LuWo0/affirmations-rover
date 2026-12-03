@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rover face preview</title>
+  <style>
+    :root { color-scheme: dark; }
+    body {
+      margin: 0;
+      background: #111;
+      color: #eee;
+      font: 16px/1.4 ui-sans-serif, system-ui, sans-serif;
+    }
+    main { max-width: 820px; margin: 24px auto; padding: 0 16px 48px; }
+    h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+    p { margin: 0 0 16px; color: #bbb; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    button {
+      background: #222;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] { background: #eee; color: #111; border-color: #eee; }
+    .panel {
+      background: #000;
+      border: 1px solid #333;
+      padding: 16px;
+      display: inline-block;
+    }
+    canvas { display: block; image-rendering: pixelated; background: #000; }
+    #big { width: 768px; height: 384px; }
+    #life { width: 0.96in; height: 0.48in; margin-top: 16px; }
+    .caption { margin-top: 8px; color: #888; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Rover face preview</h1>
+    <p id="status">128 by 64, one bit. Throwaway preview, not firmware.</p>
+    <div class="row" id="styles"></div>
+    <div class="row" id="poses"></div>
+    <div class="panel">
+      <canvas id="big" width="128" height="64"></canvas>
+      <canvas id="life" width="128" height="64"></canvas>
+      <div class="caption">Top is 6 times pixel size. Bottom is 0.96 inches wide, about the module.</div>
+    </div>
+  </main>
+  <script>
+    const W = 128;
+    const H = 64;
+
+    function blank() {
+      return Array.from({ length: H }, () => new Uint8Array(W));
+    }
+
+    function plot(frame, x, y, value) {
+      x = Math.round(x);
+      y = Math.round(y);
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      frame[y][x] = value ? 1 : 0;
+    }
+
+    function fillRect(frame, x, y, w, h, value) {
+      for (let yy = Math.floor(y); yy < y + h; yy++) {
+        for (let xx = Math.floor(x); xx < x + w; xx++) plot(frame, xx, yy, value);
+      }
+    }
+
+    function fillEllipse(frame, cx, cy, rx, ry, value) {
+      if (rx <= 0 || ry <= 0) return;
+      const x0 = Math.floor(cx - rx - 1);
+      const x1 = Math.ceil(cx + rx + 1);
+      const y0 = Math.floor(cy - ry - 1);
+      const y1 = Math.ceil(cy + ry + 1);
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = (x + 0.5 - cx) / rx;
+          const dy = (y + 0.5 - cy) / ry;
+          if (dx * dx + dy * dy <= 1) plot(frame, x, y, value);
+        }
+      }
+    }
+
+    function smile(frame, x0, x1, y, depth, thick) {
+      const steps = Math.max(8, (x1 - x0) * 2);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = x0 + (x1 - x0) * t;
+        const yy = y + Math.sin(t * Math.PI) * depth;
+        fillEllipse(frame, x, yy, thick, thick, 1);
+      }
+    }
+
+    function eyeHeight(open) {
+      if (open === "closed") return 0.12;
+      if (open === "half") return 0.45;
+      return 1;
+    }
+
+    function roundFace(open, mouth) {
+      const frame = blank();
+      const ry = open === "closed" ? 3 : open === "half" ? 6 : 13;
+      const eyes = [
+        { x: 44, y: 22 },
+        { x: 84, y: 22 },
+      ];
+      for (const eye of eyes) {
+        fillEllipse(frame, eye.x, eye.y, 13, ry, 1);
+        if (open === "open") fillEllipse(frame, eye.x, eye.y + 1, 5, 5, 0);
+      }
+      if (mouth === "open") fillEllipse(frame, 64, 48, 14, 8, 1);
+      else if (mouth === "mid") fillEllipse(frame, 64, 47, 12, 5, 1);
+      else smile(frame, 46, 82, 42, 8, 2.4);
+      return frame;
+    }
+
+    function blockFace(open, mouth) {
+      const frame = blank();
+      const fullH = 22;
+      const h = Math.max(3, Math.round(fullH * eyeHeight(open)));
+      const eyes = [26, 72];
+      for (const x of eyes) {
+        const y = 12 + Math.round((fullH - h) / 2);
+        fillRect(frame, x, y, 30, h, 1);
+        if (h > 12) {
+          fillRect(frame, x + 12, y + 7, 8, 8, 0);
+          fillRect(frame, x + 13, y + 8, 3, 3, 1);
+        }
+      }
+      if (mouth === "open") fillRect(frame, 44, 42, 40, 14, 1);
+      else if (mouth === "mid") fillRect(frame, 46, 44, 36, 8, 1);
+      else fillRect(frame, 46, 46, 36, 5, 1);
+      return frame;
+    }
+
+    function headlightFace(open, mouth) {
+      const frame = blank();
+      const scale = eyeHeight(open);
+      const eyes = [40, 88];
+      for (const x of eyes) {
+        fillEllipse(frame, x, 24, 18, Math.max(2, 9 * scale), 1);
+        if (scale > 0.5) fillEllipse(frame, x, 24, 4, 4, 0);
+      }
+      if (mouth === "open") fillEllipse(frame, 64, 48, 18, 7, 1);
+      else if (mouth === "mid") fillEllipse(frame, 64, 47, 16, 4, 1);
+      else fillRect(frame, 40, 46, 48, 4, 1);
+      return frame;
+    }
+
+    const styles = {
+      Round: roundFace,
+      Block: blockFace,
+      Headlight: headlightFace,
+    };
+
+    const styleNames = Object.keys(styles);
+    let styleName = "Round";
+    let pose = "talk";
+    let playStarted = performance.now();
+
+    const styleRow = document.getElementById("styles");
+    const poseRow = document.getElementById("poses");
+    const status = document.getElementById("status");
+
+    function makeButtons(row, names, current, onPick) {
+      row.replaceChildren();
+      for (const name of names) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = name;
+        button.setAttribute("aria-pressed", name === current ? "true" : "false");
+        button.addEventListener("click", () => onPick(name));
+        row.appendChild(button);
+      }
+    }
+
+    function renderControls() {
+      makeButtons(styleRow, styleNames, styleName, (name) => {
+        styleName = name;
+        playStarted = performance.now();
+        renderControls();
+      });
+      makeButtons(poseRow, ["Rest", "Blink", "Speak", "Talk"], poseLabel(pose), (name) => {
+        pose = name.toLowerCase();
+        playStarted = performance.now();
+        renderControls();
+      });
+    }
+
+    function poseLabel(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function sample(now) {
+      const t = (now - playStarted) % 2400;
+      if (pose === "rest") return { open: "open", mouth: "rest" };
+      if (pose === "blink") return { open: "closed", mouth: "rest" };
+      if (pose === "speak") return { open: "open", mouth: "open" };
+      let open = "open";
+      if (t >= 1800 && t < 1880) open = "half";
+      else if (t >= 1880 && t < 2000) open = "closed";
+      else if (t >= 2000 && t < 2080) open = "half";
+      if (pose === "talk") {
+        const mouth = t % 320 < 160 ? "mid" : "open";
+        return { open, mouth };
+      }
+      return { open, mouth: "rest" };
+    }
+
+    const big = document.getElementById("big");
+    const life = document.getElementById("life");
+    const bigCtx = big.getContext("2d");
+    const lifeCtx = life.getContext("2d");
+    const scratch = document.createElement("canvas");
+    scratch.width = W;
+    scratch.height = H;
+    const scratchCtx = scratch.getContext("2d");
+
+    function paint(ctx, canvas, frame) {
+      const image = scratchCtx.createImageData(W, H);
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          const on = frame[y][x];
+          const i = (y * W + x) * 4;
+          const v = on ? 255 : 0;
+          image.data[i] = v;
+          image.data[i + 1] = v;
+          image.data[i + 2] = v;
+          image.data[i + 3] = 255;
+        }
+      }
+      scratchCtx.putImageData(image, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(scratch, 0, 0, canvas.width, canvas.height);
+    }
+
+    function tick(now) {
+      const phase = sample(now);
+      const frame = styles[styleName](phase.open, phase.mouth);
+      paint(bigCtx, big, frame);
+      paint(lifeCtx, life, frame);
+      const poseText = pose === "play" ? "playing" : pose;
+      status.textContent = styleName + " face, " + poseText + ". 128 by 64, one bit. Throwaway preview, not firmware.";
+      requestAnimationFrame(tick);
+    }
+
+    document.addEventListener("keydown", (event) => {
+      const index = styleNames.findIndex((name) => name.toLowerCase().startsWith(event.key.toLowerCase()));
+      if (index >= 0) {
+        styleName = styleNames[index];
+        playStarted = performance.now();
+        renderControls();
+      }
+      if (event.key === " ") {
+        pose = pose === "speak" ? "play" : "speak";
+        playStarted = performance.now();
+        renderControls();
+        event.preventDefault();
+      }
+    });
+
+    renderControls();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

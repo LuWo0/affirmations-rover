@@ -1,5 +1,5 @@
 #include "affirmations.h"
-
+#include <stddef.h>
 // TODO: Add more affirmations, but we may not need this since we are not displaying them to the screen
 
 static const Affirmation affirmations[LINES] = {
