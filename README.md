@@ -1,85 +1,240 @@
----
-name: Work Without Chassis
-overview: "The chassis has not arrived. The DFPlayer Mini and the 1000 µF capacitors are here, so the sensor partner can wire USART1, BUSY, the Adafruit 1313, and the supply capacitor. The drive partner still has no motors."
-todos:
-  - id: sensor-bench
-    content: "Sensor partner now. I2C scan, VL53L1X millimeters, OLED face, tape-measure band, affirmation table, SD card files, and the DFPlayer Mini on USART1 with BUSY and the 1000 µF capacitor."
-    status: pending
-  - id: drive-bench
-    content: "Drive partner now. Servo wave on TIM1, TB6612 output-voltage test with no motors, drive_set_speed, and drive_stop."
-    status: pending
-  - id: friday-merge
-    content: "Friday Nov 20. One Nucleo runs the state machine from a real hand in front of the VL53L1X. Sound is real if the DFPlayer Mini is on that board. The wheel code stays a stub."
-    status: pending
-  - id: arrival-hour
-    content: "First hour after the chassis arrives. Wire the motors and set the trim. Do not rewrite the state machine."
-    status: pending
-isProject: false
----
+# Bring up the bench before the chassis arrives
 
-# Chassis is still out. The DFPlayer Mini is here.
+The status date is Thu Dec 3. The Hiwonder chassis has not arrived, so the rover cannot drive yet. The four TT motors are in that box. On Dec 1 the DFPlayer Mini played `mp3/0001.mp3`. The OLED showed `HI` the same day.
 
-Today is Thu Nov 19. The four TT motors ship with the Hiwonder chassis. That box has not arrived, so the rover cannot drive. The DFPlayer Mini is here. The part is DFRobot DFR0299, Mouser 426-DFR0299. The capacitors are KEMET ESH108M016AH2AA, 1000 µF, 16 V, 105 °C, radial. [P3_Spec.md](P3_Spec.md) is still only a title. This plan follows [P3_proposal.md](P3_proposal.md).
+`P3_Spec.md` is still only a title. Use the P3 proposal for the hardware plan. That file is not in this repository.
 
-The parts here are both Nucleos, the VL53L1X, the SSD1306 OLED, the STEMMA cables, the TB6612, the SG92R, the microSD card, the Adafruit 1313 speaker, the DFPlayer Mini, the 1000 µF capacitors, and power. Power is the AA holder, the USB bank, or both. Connect the Adafruit 1313 to DFPlayer Mini SPK1 and SPK2. Do not wire the Adafruit 1313 to a Nucleo pin. Do not tie either Adafruit 1313 wire to ground. The Adafruit 1313 is 8 Ω and 1 W. The DFPlayer Mini can drive it.
+## Parts on the bench
 
-Keep the pin map and the function API as they are. Build one CubeIDE project, copy the 80 MHz clock from P2, and keep printf on PA2 and PA3. Timers stay register-level. Do not use delay loops for the sample period or the SG92R.
+- Two Nucleo boards
+- VL53L1X
+- OLED
+- STEMMA cables
+- TB6612
+- SG92R
+- microSD card
+- Adafruit 1313, 8 Ω, 1 W
+- DFPlayer Mini, DFRobot DFR0299, Mouser 426-DFR0299
+- 1000 µF capacitors, KEMET ESH108M016AH2AA, 16 V, 105 °C, radial
+- AA holder
+- USB power bank
 
-## Do this now
+Use the AA holder, the USB power bank, or both for power.
 
-Luis, on their own Nucleo. Do this before the Friday demo.
+## Follow these firmware limits
 
-- [x] I2C1 on PB8, header D15, and PB9, header D14. Scan the bus. Pass is `0x29` for the VL53L1X and `0x3D` for the OLED on the same chain. The STEMMA boards already have pull-ups. This OLED answers at `0x3D` because SA0 is strapped high.
-- [x] Wrap ST's VL53L1X ultra lite driver and print millimeters on USART2. Long range is on. A hand moving toward the VL53L1X is the test.
-- [x] `oled_show_line` with one short string. That call proved the OLED answers.
-- [ ] OLED face. The OLED shows a resting face while the rover drives. The OLED shows a speaking face while a clip plays. The spoken sentence stays in the mp3.
-- [x] Tape-measure table at 20, 40, 60, 80, and 100 cm, in `band.h`. The printed millimeters set the limits. `STOP_NEAR_MM` is 235. `STOP_FAR_MM` is 520.
-- [ ] Ignore readings under 80 mm. Require 5 samples in a row, 50 ms apart, before a trigger.
-- [ ] `affirmations.c` holds 8 to 12 clips. Each clip has a track number and the spoken sentence.
-- [ ] On a computer, format the microSD card as FAT32 and put `mp3/0001.mp3` onward on it.
-- [ ] `audio_play_track` logs the DFPlayer Mini command bytes to USART2 and sends them on USART1.
-- [ ] Wire the DFPlayer Mini. `audio_is_busy` reads PB5. Until that wire is connected, `audio_is_busy` returns busy for 3 seconds so the state machine can keep running.
+- Do not change the pin map.
+- Do not change the function API.
 
-Sensor partner wires the DFPlayer Mini like this.
+1. Build one CubeIDE project.
+2. Copy the 80 MHz clock from P2.
+3. Keep `printf` on PA2 and on PA3.
+4. Write the timers with registers.
+5. Do not time the sample period with a delay loop.
+6. Do not time the SG92R with a delay loop.
 
-- PA9, USART1 TX, header D8, goes to the DFPlayer Mini RX. That pin is 3.3 V. The DFPlayer Mini accepts 3.3 V.
-- PA10, USART1 RX, header D2, comes from the DFPlayer Mini TX through a divider. PA9 and PA10 are not 5 V tolerant.
-- PB5, header D4, goes to BUSY. BUSY stays high while a clip is playing.
-- DFPlayer Mini VCC comes from 5 V. Use the Nucleo 5 V pin while USB is plugged in, or use the power bank. Do not use the 3.3 V pin.
-- Put one ESH108M016AH2AA across the DFPlayer Mini VCC and GND, as close to those two pins as the leads allow. The stripe goes to GND. 16 V is the capacitor's maximum rating. This rail is 5 V. The other capacitors are spares. The stripe on VCC vents the can.
-- Connect the Adafruit 1313 to SPK1 and SPK2. Tie DFPlayer Mini GND to Nucleo GND.
-- The capacitor covers the amplifier current spikes. A loud clip and the SG92R draw more current than the Nucleo USB 5 V pin supplies. Use the power bank for that load.
+## Luis works on one Nucleo
 
-Andres, on their own Nucleo. The motors are still missing.
+The open boxes are the remaining sensor work.
 
-- [ ] Servo on PA8, header D7, using TIM1. Set `PSC` to 79 and `ARR` to 19999. That is 50 Hz with a 1 µs tick. The pulse runs from 1000 to 2000. `servo_start_wave` sweeps that range from the timer. Power the SG92R from 5 V. Use the Nucleo 5 V pin while USB is plugged in, or use the power bank. Do not power the SG92R from 3.3 V. The signal wire is 3.3 V. The SG92R accepts that.
-- [ ] TB6612 with no motor attached. VMOT comes from the AA pack only. VCC comes from the Nucleo 3.3 V pin. Tie the grounds together. Put a 10 kΩ pulldown on STBY, which is PB6, header D10. PWM is on PA6 and PA7 at 20 kHz. Set `PSC` to 0 and `ARR` to 3999. Direction pins are PB3, PB4, PB10, and PC7. The pass is a multimeter on AO1 and AO2, and on BO1 and BO2. Direction flips the polarity. Duty changes the voltage. STBY low makes both outputs float. Do not short the outputs. Do not command them into a dead short.
-- [ ] `drive_set_speed` and `drive_stop` are functions, not stubs. With no motors they only change those pins. Printf the left and right percent on USART2 so the state machine is visible.
+### Open the I2C chain
 
-Friday Nov 20, on one Nucleo. This demo runs before the rover is finished.
+| Signal | Nucleo pin | Header |
+| --- | --- | --- |
+| SCL | PB8 | D15 |
+| SDA | PB9 | D14 |
 
-- [ ] A hand enters the calibrated band. Command the motors to stop. Watch the meter or the printf. The OLED shows the speaking face. The SG92R waves once. The DFPlayer Mini plays that track. A second hand wave during the clip does not start another clip.
-- [ ] The hand leaves. The band stays clear for about 500 ms. A later entry can trigger again.
-- [ ] `rover.c` calls `audio_play_track`, `audio_is_busy`, and `drive_set_speed`. `rover.c` has no special case for the missing chassis. Connecting the motors later changes the driver. It does not change the state machine.
-- [ ] If the DFPlayer Mini is not on this Nucleo yet, `audio_is_busy` may still return busy for 3 seconds. The OLED shows the speaking face for those 3 seconds too.
+- [x] Scan the bus.
+- [x] Require address `0x29` from the VL53L1X.
+- [x] Require address `0x3D` from the OLED.
+
+The STEMMA boards already have pull-ups. Do not add pull-up resistors. The OLED answers at `0x3D` because SA0 is high.
+
+### Read the VL53L1X
+
+- [x] Wrap the ST VL53L1X ultra lite driver.
+- [x] Print millimeters on USART2.
+- [x] Turn long range on.
+- [x] Move a hand toward the VL53L1X.
+- [x] Confirm that the millimeters change.
+
+### Show a line on the OLED
+
+- [x] Call `oled_show_line` with one short string. The panel showed `HI` on Dec 1.
+- [x] Draw the resting face in `oled_show_rest`. `main` calls it.
+- [ ] Confirm the resting face on the panel.
+- [ ] Show a speaking face while a clip plays.
+- [x] Keep each spoken sentence in the mp3 file. The OLED does not print the sentence.
+
+### Lock the tape-measure band
+
+- [x] Record 20, 40, 60, 80, and 100 cm in `band.h`.
+- [ ] Ignore a reading under 80 mm.
+- [ ] Require 5 samples in a row before a trigger.
+- [ ] Space those samples 50 ms apart.
+
+`STOP_NEAR_MM` is 235. `STOP_FAR_MM` is 520. Both values come from the recorded millimeters.
+
+### Store the clips
+
+- [x] Reserve 12 tracks in `affirmations.c`.
+- [x] Store a track number on every row.
+- [ ] Store a spoken sentence on every row. Tracks 1 and 2 have text. Tracks 3 through 12 are empty.
+- [x] Copy `mp3/0001.mp3` onto the microSD card. The repo copy is `Audio/0001.mp3`.
+- [ ] Copy the later tracks onto the card.
+- [x] Log the `audio_play_track` bytes on USART2. The terminal showed `7E FF 06 12 00 00 01 FE E8 EF`.
+- [x] Send those bytes on USART1. The Adafruit 1313 played track 1.
+
+`main` leaves `audio_init` and `audio_play_track` commented out, so the current flash does not play.
+
+### Read BUSY from the DFPlayer Mini
+
+- [ ] Connect PB5 to BUSY.
+- [x] Read PB5 in `audio_is_busy`. A low pin means a clip is playing.
+- [ ] Return busy for 3 seconds while PB5 is not connected. The program does not do that.
+
+### Connect the DFPlayer Mini
+
+- Do not power the DFPlayer Mini from the 3.3 V pin.
+- PA9 and PA10 are not 5 V tolerant.
+- Connect DFPlayer Mini TX to PA10 through a divider.
+
+| Nucleo pin | Header | DFPlayer Mini pin |
+| --- | --- | --- |
+| PA9, USART1 TX | D8 | RX |
+| PA10, USART1 RX | D2 | TX, through a divider |
+| PB5 | D4 | BUSY |
+| 5 V | +5V | VCC |
+| GND | GND | GND |
+
+The DFPlayer Mini holds BUSY low while a clip plays. `audio_is_busy` treats that low pin as busy.
+
+For 5 V, use the Nucleo 5 V pin while USB is connected. The USB power bank is the other allowed source.
+
+Point the capacitor stripe at GND. A stripe on VCC vents the can.
+
+Put one 1000 µF capacitor across DFPlayer Mini VCC and GND. Keep the leads as short as the part allows. The other capacitors are spares. The capacitor maximum rating is 16 V. The VCC rail is 5 V.
+
+The 1000 µF capacitor supplies the amplifier current spikes. Use the USB power bank when the DFPlayer Mini and the SG92R run together. The Nucleo USB 5 V pin cannot supply that current.
+
+- Do not connect the Adafruit 1313 to a Nucleo pin.
+- Do not connect either Adafruit 1313 wire to GND.
+- Connect the Adafruit 1313 to SPK1 and to SPK2.
+- Connect DFPlayer Mini GND to Nucleo GND.
+
+The DFPlayer Mini can drive the Adafruit 1313.
+
+Dec 1 wiring that played track 1:
+
+- [x] Connect DFPlayer Mini VCC to Nucleo 5 V.
+- [x] Connect DFPlayer Mini GND to Nucleo GND.
+- [x] Put the 1000 µF capacitor across those pins. The short lead is on GND.
+- [x] Connect PA9 to DFPlayer Mini RX.
+- [x] Connect the Adafruit 1313 to SPK1 and to SPK2.
+- [ ] Connect PA10 to DFPlayer Mini TX.
+- [ ] Connect PB5 to BUSY.
+
+## Andres works on one Nucleo
+
+The motors are not here yet. This repository has no servo code and no drive code.
+
+### Drive the SG92R
+
+- [ ] Connect the SG92R signal to PA8, header D7, on TIM1.
+- [ ] Set `PSC` to 79.
+- [ ] Set `ARR` to 19999.
+- [ ] Use a 50 Hz period.
+- [ ] Make the tick 1 µs.
+- [ ] Set the pulse from 1000 to 2000.
+- [ ] Sweep 1000 to 2000 in `servo_start_wave`.
+- [ ] Power the SG92R from 5 V.
+- [ ] Do not power the SG92R from 3.3 V.
+
+For SG92R power, use the Nucleo 5 V pin while USB is connected. The USB power bank is the other allowed source. Drive the signal wire at 3.3 V. The SG92R accepts a 3.3 V signal.
+
+### Test the TB6612 with no motor
+
+- Do not attach a motor.
+- Do not short the outputs.
+- Do not drive the outputs into a short.
+
+- [ ] Take VMOT from the AA pack only.
+- [ ] Take VCC from the Nucleo 3.3 V pin.
+- [ ] Connect TB6612 GND to Nucleo GND.
+- [ ] Put a 10 kΩ pulldown on STBY at PB6, header D10.
+- [ ] Put PWM on PA6 and on PA7.
+- [ ] Use 20 kHz for that PWM.
+- [ ] Set `PSC` to 0.
+- [ ] Set `ARR` to 3999.
+- [ ] Use PB3, PB4, PB10, and PC7 as the direction pins.
+- [ ] Measure AO1, AO2, BO1, and BO2 with a multimeter.
+- [ ] Confirm that a direction change flips the polarity.
+- [ ] Confirm that the duty cycle changes the voltage.
+- [ ] Set STBY low.
+- [ ] Confirm that AO1, AO2, BO1, and BO2 float.
+
+### Write the drive functions
+
+- [ ] Do not leave `drive_set_speed` as a stub.
+- [ ] Do not leave `drive_stop` as a stub.
+- [ ] With no motors attached, change only the pins inside those two functions.
+- [ ] Print the left percent and the right percent on USART2.
+
+## Run the Friday demo on one Nucleo
+
+The Nov 20 demo did not run. `rover.c` is not in this repository. These tasks are still open.
+
+- [ ] When a hand enters the band, command the motors to stop.
+- [ ] Watch the meter or the USART2 print for that stop.
+- [ ] Show the speaking face on the OLED.
+- [ ] Wave the SG92R once.
+- [ ] Play the track on the DFPlayer Mini.
+- [ ] Ignore a second hand wave while the clip plays.
+- [ ] After the hand leaves, keep the band clear for about 500 ms.
+- [ ] Allow a later entry to trigger again.
+- [ ] Call `audio_play_track`, `audio_is_busy`, and `drive_set_speed` from `rover.c`.
+- [ ] Do not add a missing-chassis case to `rover.c`.
+- [ ] When the motors arrive, change the driver.
+- [ ] Do not change the state machine when the motors arrive.
+- [ ] If the DFPlayer Mini is absent, `audio_is_busy` may return busy for 3 seconds.
+- [ ] Show the speaking face for those 3 seconds.
+
+This diagram is the target. The program does not run it yet.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Cruise
-    Cruise --> Speak: fiveSamplesInBand
-    Speak --> Occupied: busyPinOrStandInDone
-    Occupied --> Clearing: distanceLeftBand
-    Clearing --> Cruise: bandClearAndCooldownDone
+    Cruise --> Speak: Five samples stay in the band
+    Speak --> Occupied: BUSY or the 3 second timer ends
+    Occupied --> Clearing: Distance leaves the band
+    Clearing --> Cruise: Band stays clear through the cooldown
 ```
 
-## Parked until the chassis shows up
+## Wire the motors when the chassis arrives
 
-On chassis day, the drive partner uses the first hour to wire two motors in parallel on each TB6612 channel, with the same direction on a side. Then mount the boards. Then set `LEFT_SCALE` and `RIGHT_SCALE` on the floor. If a side twitches, one plug is backward.
+The drive partner uses the first hour for these steps.
 
-Do not start the IMU or a second distance sensor. Leave I2C and a spare USART free, as the proposal said.
+1. Connect two motors in parallel on each TB6612 channel.
+2. Give both motors on one side the same polarity.
+3. Mount the boards.
+4. Set `LEFT_SCALE` and `RIGHT_SCALE` on the floor.
 
-## After this week
+If one side twitches, reverse one plug on that side.
 
-Mon Nov 23 and Tue Nov 24 are the last hardware days before Thanksgiving. If the chassis is here, run the tethered drive and stop test. If it is not here, use those days on ranging noise, the SG92R sweep, and a full clip on the DFPlayer Mini.
+- Do not start the IMU.
+- Do not add a second distance sensor.
+- Leave I2C free.
+- Leave one USART free.
 
-The week of Nov 30 is the untethered check. The AA pack powers VMOT only. The power bank powers the Nucleo. Run one full interaction, with sound. The week of Dec 7 is rehearsal. Each partner shows their own part, then the rover does one full run. Demo lab is Dec 7 to Dec 11.
+The P3 proposal requires I2C and one USART to stay free.
+
+## Schedule after Nov 20
+
+Mon Nov 23 and Tue Nov 24 are the last hardware days before Thanksgiving.
+
+| When | Task | Status |
+| --- | --- | --- |
+| Mon Nov 23 and Tue Nov 24 | Tethered drive and stop test, or ranging, the SG92R, and one clip | No record in this repository |
+| Week of Nov 30 | Untethered check, with VMOT on the AA pack and the Nucleo on the USB power bank | No record in this repository |
+| Week of Dec 7 | Each partner shows one part, then one full run | Ahead |
+| Dec 7 to Dec 11 | Demo lab | Ahead |
