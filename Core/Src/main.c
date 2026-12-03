@@ -26,6 +26,7 @@
 #include "oled.h"
 #include "audio.h"
 #include "VL53L1X_api.h"
+#include "band.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -63,7 +64,30 @@ static void MX_GPIO_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static uint8_t streak = 0;
+static uint32_t last_ms = 0;
 
+static int band_count(uint16_t mm) {
+	uint32_t now = HAL_GetTick();
+
+	if (last_ms != 0 && (now - last_ms) < SAMPLE_GAP_MS) {
+		return 0;
+	}
+	if (last_ms != 0) {
+		printf("%lu ms\r\n", (unsigned long) (now - last_ms));
+	}
+	last_ms = now;
+
+	if (mm < STOP_NEAR_MM || mm > STOP_FAR_MM) {
+		streak = 0;
+		return 0;
+	}
+	if (streak < 5) {
+		streak++;
+		return streak == 5;
+	}
+	return 0;
+}
 /* USER CODE END 0 */
 
 /**
@@ -102,7 +126,7 @@ int main(void) {
 //	printf("idle %d\r\n", audio_is_busy());
 //	audio_play_track(1);
 
-	// TODO: Check the value of idle to figure out if the wires are flipped.
+// TODO: Check the value of idle to figure out if the wires are flipped.
 //	for (int sample = 0; sample < 20; sample++) {
 //		printf("%d", audio_is_busy());
 //		HAL_Delay(100);
@@ -121,15 +145,17 @@ int main(void) {
 
 	/* Initialize USER push-button, will be used to trigger an interrupt each time it's pressed.*/
 	BSP_PB_Init(BUTTON_USER, BUTTON_MODE_EXTI);
-
+	uint8_t ready = 0;
 	/* Infinite loop */
 	/* USER CODE BEGIN WHILE */
 	while (1) {
-		uint8_t ready = 0;
 		if (VL53L1X_CheckForDataReady(0x29, &ready) == 0 && ready) {
 			uint16_t mm = 0;
-			if (VL53L1X_GetDistance(0x29, &mm) == 0) {
+			if (VL53L1X_GetDistance(0x29, &mm) == 0 && mm >= IGNORE_UNDER_MM) {
 				printf("%u mm\r\n", mm);
+				if (band_count(mm)){
+					printf("trigger\r\n");
+				}
 			}
 			VL53L1X_ClearInterrupt(0x29);
 		}

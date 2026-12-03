@@ -10,6 +10,8 @@
  */
 #define STOP_NEAR_MM 235
 #define STOP_FAR_MM  520
+#define IGNORE_UNDER_MM 80
+#define SAMPLE_GAP_MS 50
 
 
 #endif

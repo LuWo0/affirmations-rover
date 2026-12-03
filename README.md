@@ -1,11 +1,13 @@
-# Bring up the bench before the chassis arrives
+# Wire the chassis and finish the open bench work
 
-The status date is Thu Dec 3. The Hiwonder chassis has not arrived, so the rover cannot drive yet. The four TT motors are in that box. On Dec 1 the DFPlayer Mini played `mp3/0001.mp3`. The OLED showed `HI` the same day.
+The status date is Thu Dec 3. The Hiwonder chassis is here. The four TT motors came with it. Nothing in this record shows the motors wired. This repository has no drive code. The rover has not driven. On Dec 1 the DFPlayer Mini played `mp3/0001.mp3`. The OLED showed `HI` the same day.
 
 `P3_Spec.md` is still only a title. Use the P3 proposal for the hardware plan. That file is not in this repository.
 
 ## Parts on the bench
 
+- Hiwonder chassis
+- Four TT motors
 - Two Nucleo boards
 - VL53L1X
 - OLED
@@ -69,9 +71,9 @@ The STEMMA boards already have pull-ups. Do not add pull-up resistors. The OLED 
 ### Lock the tape-measure band
 
 - [x] Record 20, 40, 60, 80, and 100 cm in `band.h`.
-- [ ] Ignore a reading under 80 mm.
-- [ ] Require 5 samples in a row before a trigger.
-- [ ] Space those samples 50 ms apart.
+- [x] Ignore a reading under 80 mm. A hand against the VL53L1X left USART2 quiet on Dec 3.
+- [x] Require 5 samples in a row before a trigger. The fifth in-band reading prints `trigger`.
+- [x] Space those samples 50 ms apart. Counted gaps met 50 ms on Dec 3.
 
 `STOP_NEAR_MM` is 235. `STOP_FAR_MM` is 520. Both values come from the recorded millimeters.
 
@@ -136,7 +138,7 @@ Dec 1 wiring that played track 1:
 
 ## Andres works on one Nucleo
 
-The motors are not here yet. This repository has no servo code and no drive code.
+The chassis and the four TT motors are here. This repository has no servo code and no drive code.
 
 ### Drive the SG92R
 
@@ -193,9 +195,9 @@ The Nov 20 demo did not run. `rover.c` is not in this repository. These tasks ar
 - [ ] After the hand leaves, keep the band clear for about 500 ms.
 - [ ] Allow a later entry to trigger again.
 - [ ] Call `audio_play_track`, `audio_is_busy`, and `drive_set_speed` from `rover.c`.
-- [ ] Do not add a missing-chassis case to `rover.c`.
-- [ ] When the motors arrive, change the driver.
-- [ ] Do not change the state machine when the motors arrive.
+- [ ] Do not add a motor special case to `rover.c`.
+- [ ] Change the driver for the wired motors.
+- [ ] Do not change the state machine for the motors.
 - [ ] If the DFPlayer Mini is absent, `audio_is_busy` may return busy for 3 seconds.
 - [ ] Show the speaking face for those 3 seconds.
 
@@ -210,9 +212,9 @@ stateDiagram-v2
     Clearing --> Cruise: Band stays clear through the cooldown
 ```
 
-## Wire the motors when the chassis arrives
+## Wire the motors on the chassis
 
-The drive partner uses the first hour for these steps.
+The drive partner wires the chassis in this order.
 
 1. Connect two motors in parallel on each TB6612 channel.
 2. Give both motors on one side the same polarity.
