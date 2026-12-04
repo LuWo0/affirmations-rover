@@ -237,3 +237,18 @@ void oled_show_rest(void) {
 
 	oled_show_frame(frame);
 }
+void oled_show_speak(void) {
+	static uint8_t frame[8][128];
+
+	frame_clear(frame);
+	frame_rect(frame, 26, 12, 30, 22, 1);
+	frame_rect(frame, 72, 12, 30, 22, 1);
+	frame_rect(frame, 38, 19, 8, 8, 0);
+	frame_rect(frame, 84, 19, 8, 8, 0);
+	frame_rect(frame, 39, 20, 3, 3, 1);
+	frame_rect(frame, 85, 20, 3, 3, 1);
+	frame_rect(frame, 46, 40, 36, 18, 1);
+	frame_rect(frame, 50, 44, 28, 10, 0);
+
+	oled_show_frame(frame);
+}

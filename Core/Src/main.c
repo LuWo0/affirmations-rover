@@ -118,23 +118,31 @@ int main(void) {
 
 	/* Initialize all configured peripherals */
 	MX_GPIO_Init();
+
+
+
+
 	/* USER CODE BEGIN 2 */
 	console_init();
 	printf("hello\r\n");
+
+	i2c_init();
+	oled_init();
+	oled_show_rest();
+
 	audio_init();
 	HAL_Delay(2000);
 	printf("idle %d\r\n", audio_is_busy());
 	audio_play_track(1);
+	oled_show_speak();
 
 	for (int sample = 0; sample < 40; sample++) {
 		printf("%d", audio_is_busy());
 		HAL_Delay(100);
 	}
 	printf("\r\n");
-	i2c_init();
-	oled_init();
-//	oled_show_line("HI");
 	oled_show_rest();
+
 	tof_init();
 	i2c_scan();
 	/* USER CODE END 2 */
