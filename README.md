@@ -87,13 +87,13 @@ The STEMMA boards already have pull-ups. Do not add pull-up resistors. The OLED 
 - [x] Log the `audio_play_track` bytes on USART2. The terminal showed `7E FF 06 12 00 00 01 FE E8 EF`.
 - [x] Send those bytes on USART1. The Adafruit 1313 played track 1.
 
-`main` leaves `audio_init` and `audio_play_track` commented out, so the current flash does not play.
+`main` calls `audio_init` and `audio_play_track(1)` at startup. On Dec 3 the Adafruit 1313 played track 1.
 
 ### Read BUSY from the DFPlayer Mini
 
 - [ ] Connect PB5 to BUSY.
 - [x] Read PB5 in `audio_is_busy`. A low pin means a clip is playing.
-- [ ] Return busy for 3 seconds while PB5 is not connected. The program does not do that.
+- [x] Return busy for 3 seconds while PB5 is not connected. On Dec 3, idle printed 0, and the busy digits stayed 1 for about 3 seconds, then turned to 0. PB5 is still open. The internal pull-up holds that pin high.
 
 ### Connect the DFPlayer Mini
 
