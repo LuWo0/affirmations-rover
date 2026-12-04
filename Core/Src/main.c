@@ -121,16 +121,15 @@ int main(void) {
 	/* USER CODE BEGIN 2 */
 	console_init();
 	printf("hello\r\n");
-//	audio_init();
-//	HAL_Delay(2000);
-//	printf("idle %d\r\n", audio_is_busy());
-//	audio_play_track(1);
+	audio_init();
+	HAL_Delay(2000);
+	printf("idle %d\r\n", audio_is_busy());
+	audio_play_track(1);
 
-// TODO: Check the value of idle to figure out if the wires are flipped.
-//	for (int sample = 0; sample < 20; sample++) {
-//		printf("%d", audio_is_busy());
-//		HAL_Delay(100);
-//	}
+	for (int sample = 0; sample < 40; sample++) {
+		printf("%d", audio_is_busy());
+		HAL_Delay(100);
+	}
 	printf("\r\n");
 	i2c_init();
 	oled_init();
@@ -153,7 +152,7 @@ int main(void) {
 			uint16_t mm = 0;
 			if (VL53L1X_GetDistance(0x29, &mm) == 0 && mm >= IGNORE_UNDER_MM) {
 				printf("%u mm\r\n", mm);
-				if (band_count(mm)){
+				if (band_count(mm)) {
 					printf("trigger\r\n");
 				}
 			}

@@ -1,6 +1,9 @@
 #include "audio.h"
 #include "main.h"
 
+static uint32_t play_ms;
+static uint8_t play_armed;
+
 void audio_init(void) {
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN;
 	RCC->APB2ENR |= RCC_APB2ENR_USART1EN;
@@ -12,6 +15,7 @@ void audio_init(void) {
 
 	USART1->BRR = 80000000 / 9600;
 	USART1->CR1 |= USART_CR1_TE | USART_CR1_UE;
+	GPIOB->PUPDR = (GPIOB->PUPDR & ~GPIO_PUPDR_PUPD5) | GPIO_PUPDR_PUPD5_0;
 }
 
 void audio_play_track(uint16_t track) {
@@ -37,10 +41,18 @@ void audio_play_track(uint16_t track) {
 			;
 		USART1->TDR = frame[i];
 	}
+	play_ms = HAL_GetTick();
+	play_armed = 1;
 	printf("\r\n");
 
 }
 
 int audio_is_busy(void) {
-	return (GPIOB->IDR & (1 << 5)) == 0;
+	if ((GPIOB->IDR & (1 << 5)) == 0) {
+		return 1;
+	}
+	if (play_armed && (HAL_GetTick() - play_ms) < 3000) {
+		return 1;
+	}
+	return 0;
 }
