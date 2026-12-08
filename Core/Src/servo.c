@@ -3,8 +3,8 @@
  *
  */
 
-#define SERVO_MIN_US 800U
-#define SERVO_MAX_US 2150U
+#define SERVO_MIN_US 1000U
+#define SERVO_MAX_US 2000U
 
 #include "stm32l476xx.h"
 
@@ -97,16 +97,17 @@ void servo_sweep_step(void) {
 	//Calculates the next servo pulse width
 	int32_t next_pulse = (int32_t) sweep_pulse_us + sweep_step_us;
 
-	//Sets upper endpoint, decrements towards lower endpoint
+	//Holds the upper endpoint and stops the wave
 	if (next_pulse >= SERVO_MAX_US) {
-		next_pulse = SERVO_MAX_US;
-		sweep_step_us = -10;
+		sweep_pulse_us = SERVO_MAX_US;
+		TIM1->CCR1 = sweep_pulse_us;
+		TIM1->DIER &= ~(1UL << 0);
+		return;
 	}
 
-	//Sets lower endpoint, increments towards upper endpoint
-	else if (next_pulse <= SERVO_MIN_US) {
+	//Holds the lower endpoint
+	if (next_pulse <= SERVO_MIN_US) {
 		next_pulse = SERVO_MIN_US;
-		sweep_step_us = 10;
 	}
 
 	//Stores the pulse width after checking limits
@@ -129,7 +130,7 @@ void TIM1_UP_TIM16_IRQHandler(void) {
 	//Handle TIM16 if we use it in the future.
 }
 
-void servo_start_sweep(void) {
+void servo_start_wave(void) {
 	// Temporarily stop TIM1
 	TIM1->CR1 &= ~TIM_CR1_CEN;
 
@@ -138,6 +139,14 @@ void servo_start_sweep(void) {
 
 	// Disable TIM1 update interrupts during setup
 	TIM1->DIER &= ~TIM_DIER_UIE;
+
+	//Start the one-shot wave at 1000 us, stepping toward 2000 us
+	sweep_pulse_us = SERVO_MIN_US;
+	sweep_step_us = 10;
+	TIM1->CCR1 = sweep_pulse_us;
+
+	//Transfer the preloaded pulse into the active register
+	TIM1->EGR = (1UL << 0);
 
 	// Clear any pending TIM1 update flag
 	TIM1->SR = ~TIM_SR_UIF;
