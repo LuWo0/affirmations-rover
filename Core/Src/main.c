@@ -27,11 +27,10 @@
 #include "audio.h"
 #include "VL53L1X_api.h"
 #include "band.h"
+#include "rover.h"
 
 void motor_init(void);
-void drive_set_speed(int left_percent, int right_percent);
 void servo_init(void);
-void servo_start_wave(void);
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -69,30 +68,7 @@ static void MX_GPIO_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-static uint8_t streak = 0;
-static uint32_t last_ms = 0;
 
-static int band_count(uint16_t mm) {
-	uint32_t now = HAL_GetTick();
-
-	if (last_ms != 0 && (now - last_ms) < SAMPLE_GAP_MS) {
-		return 0;
-	}
-	if (last_ms != 0) {
-		printf("%lu ms\r\n", (unsigned long) (now - last_ms));
-	}
-	last_ms = now;
-
-	if (mm < STOP_NEAR_MM || mm > STOP_FAR_MM) {
-		streak = 0;
-		return 0;
-	}
-	if (streak < 5) {
-		streak++;
-		return streak == 5;
-	}
-	return 0;
-}
 /* USER CODE END 0 */
 
 /**
@@ -136,26 +112,13 @@ int main(void) {
 	oled_show_rest();
 
 	audio_init();
-	HAL_Delay(2000);
-	printf("idle %d\r\n", audio_is_busy());
-	audio_play_track(1);
-	oled_show_speak();
-
-	for (int sample = 0; sample < 40; sample++) {
-		printf("%d", audio_is_busy());
-		HAL_Delay(100);
-	}
-	printf("\r\n");
-	oled_show_rest();
 
 	tof_init();
 	i2c_scan();
 
 	motor_init();
-	drive_set_speed(0, 0);
-
 	servo_init();
-	servo_start_wave();
+	rover_init();
 	/* USER CODE END 2 */
 
 	/* Initialize leds */
@@ -171,9 +134,7 @@ int main(void) {
 			uint16_t mm = 0;
 			if (VL53L1X_GetDistance(0x29, &mm) == 0 && mm >= IGNORE_UNDER_MM) {
 				printf("%u mm\r\n", mm);
-				if (band_count(mm)) {
-					printf("trigger\r\n");
-				}
+				rover_on_sample(mm);
 			}
 			VL53L1X_ClearInterrupt(0x29);
 		}

@@ -45,12 +45,11 @@ After `MX_GPIO_Init`, `main` calls these functions in this order.
 
 1. `console_init`
 2. `i2c_init`, `oled_init`, and `oled_show_rest`
-3. `audio_init`, `audio_play_track(1)`, `oled_show_speak`, then `oled_show_rest`
+3. `audio_init`
 4. `tof_init` and `i2c_scan`
-5. `motor_init` and `drive_set_speed(0, 0)`
-6. `servo_init` and `servo_start_wave`
+5. `motor_init`, `servo_init`, and `rover_init`
 
-The loop prints millimeters. Five samples from 235 mm to 520 mm print `trigger`. That print does not stop the motors, wave the servo, or play a clip. `rover.c` is not in this repository. There is no `motor.h` and no `servo.h`. The prototypes are in `main.c`.
+`rover_init` drives both sides at 40 percent. The loop prints millimeters and calls `rover_on_sample`. Five samples from 235 mm to 520 mm print `trigger`, stop the motors, show the speaking face, run `servo_start_wave` once, and play affirmation track 1. The clip must finish, the hand must leave the band, and the band must stay clear for 500 ms before the rover drives again. A second hand during the clip does not play another track. There is no `motor.h` and no `servo.h`. The drive and servo prototypes are in `rover.c`. The hardware run of this path is not recorded.
 
 ### Driver pins
 
@@ -225,7 +224,7 @@ For SG92R power, use the Nucleo 5 V pin while USB is connected. The USB power ba
 
 ## Run the Friday demo on one Nucleo
 
-The Nov 20 demo did not run. `rover.c` is not in this repository. These tasks are still open.
+The Nov 20 demo did not run. `Core/Src/rover.c` now has the four states. The hardware run is not recorded. These checks are still open.
 
 - [ ] When a hand enters the band, command the motors to stop.
 - [ ] Watch the meter or the USART2 print for that stop.
@@ -235,7 +234,7 @@ The Nov 20 demo did not run. `rover.c` is not in this repository. These tasks ar
 - [ ] Ignore a second hand wave while the clip plays.
 - [ ] After the hand leaves, keep the band clear for about 500 ms.
 - [ ] Allow a later entry to trigger again.
-- [ ] Call `audio_play_track`, `audio_is_busy`, and `drive_set_speed` from `rover.c`.
+- [x] Call `audio_play_track`, `audio_is_busy`, and `drive_set_speed` from `rover.c`.
 - [ ] Do not add a motor special case to `rover.c`.
 - [ ] Change the driver for the wired motors.
 - [ ] Do not change the state machine for the motors.
