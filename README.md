@@ -1,6 +1,6 @@
 # Wire the chassis and finish the open bench work
 
-The status date is Thu Dec 3. The Hiwonder chassis is here. The four TT motors came with it. Nothing in this record shows the motors wired. This repository has no drive code. The rover has not driven. On Dec 1 the DFPlayer Mini played `mp3/0001.mp3`. The OLED showed `HI` the same day.
+The status date is Tue Dec 8. The Hiwonder chassis is here. The four TT motors came with it. Nothing in this record shows the motors wired. The rover has not driven. `Core/Src/servo.c` and `Core/Src/motor.c` are in the tree, and `main` calls both. `Core/Src/clock.c` is in the tree, and `main` does not call it. On Dec 1 the DFPlayer Mini played `mp3/0001.mp3`. The OLED showed `HI` the same day.
 
 `P3_Spec.md` is still only a title. Use the P3 proposal for the hardware plan. That file is not in this repository.
 
@@ -29,11 +29,52 @@ Use the AA holder, the USB power bank, or both for power.
 - Do not change the function API.
 
 1. Build one CubeIDE project.
-2. Copy the 80 MHz clock from P2.
+2. Keep `SystemClock_Config` in `main.c`. Do not call `clock_init_80mhz`.
 3. Keep `printf` on PA2 and on PA3.
 4. Write the timers with registers.
 5. Do not time the sample period with a delay loop.
 6. Do not time the SG92R with a delay loop.
+
+## What the firmware does on Dec 8
+
+`SystemClock_Config` is the clock. HSI is 16 MHz. PLLM is 1. PLLN is 10. PLLR divides by 2. The CPU clock is 80 MHz. Both APB prescalers are 1, so TIM1 and TIM3 see 80 MHz. `HAL_RCC_ClockConfig` writes `SystemCoreClock` and reprograms SysTick.
+
+`clock_init_80mhz` also reaches 80 MHz, with PLLM 2 and PLLN 20. It does not write `SystemCoreClock`. `SystemCoreClock` starts at 4,000,000 in `system_stm32l4xx.c`. Booting through `clock_init_80mhz` instead of `SystemClock_Config` makes `HAL_Delay` run 20 times too fast. Leave `clock.c` out of `main`.
+
+After `MX_GPIO_Init`, `main` calls these functions in this order.
+
+1. `console_init`
+2. `i2c_init`, `oled_init`, and `oled_show_rest`
+3. `audio_init`, `audio_play_track(1)`, `oled_show_speak`, then `oled_show_rest`
+4. `tof_init` and `i2c_scan`
+5. `motor_init` and `drive_set_speed(0, 0)`
+6. `servo_init` and `servo_start_wave`
+
+The loop prints millimeters. Five samples from 235 mm to 520 mm print `trigger`. That print does not stop the motors, wave the servo, or play a clip. `rover.c` is not in this repository. There is no `motor.h` and no `servo.h`. The prototypes are in `main.c`.
+
+### Driver pins
+
+Right motors share MOTA. Left motors share MOTB. A positive percent is forward.
+
+| Signal | Nucleo pin | Header | Breadboard row |
+| --- | --- | --- | --- |
+| PWMA, right speed, `TIM3->CCR1` | PA6 | D12 | a10 |
+| AIN1 | PB3 | D3 | a8 |
+| AIN2 | PB4 | D5 | a9 |
+| PWMB, left speed, `TIM3->CCR2` | PA7 | D11 | a4 |
+| BIN1 | PB10 | D6 | a6 |
+| BIN2 | PC7 | D9 | a5 |
+| STBY | PB6 | D10 | a7 |
+
+Take the 3.3 V jumpers off a4, a5, a6, a7, a8, a9, and a10 before these Nucleo pins land on those rows. Right motor leads use j7, j8, h7, and h8. Left motor leads use j3, j4, h3, and h4. Leave those motor rows empty until the meter check is recorded.
+
+`drive_set_speed` takes a left percent and a right percent. Each value is from -100 to 100. The duty is the absolute value times 4000, divided by 100. A positive percent sets that side's IN1 high and IN2 low. A negative percent swaps those two pins. Zero clears both pins and writes 0 to the compare register. `drive_stop` calls `drive_set_speed(0, 0)`. Each call prints `left` and `right` on USART2. `LEFT_SCALE` and `RIGHT_SCALE` are not in the tree.
+
+`motor_init` writes 0 to both compare registers, then drives PB6 high. Keep the 10 kΩ pulldown from PB6 to ground. `PSC` is 0 and `ARR` is 3999, which is 20 kHz from the 80 MHz clock.
+
+`servo_init` drives PA8, header D7, on TIM1 channel 1, alternate function 1. `PSC` is 79 and `ARR` is 19999. The tick is 1 µs and the period is 50 Hz. The first pulse is 1500 µs. `servo_set_pulse_us` clamps to 1000 through 2000. `servo_start_wave` steps from 1000 µs to 2000 µs in steps of 10 µs, one step every 20 ms, then clears the TIM1 update interrupt.
+
+No record shows the multimeter check. No record shows the horn moving.
 
 ## Luis works on one Nucleo
 
@@ -138,17 +179,17 @@ Dec 1 wiring that played track 1:
 
 ## Andres works on one Nucleo
 
-The chassis and the four TT motors are here. This repository has no servo code and no drive code.
+The chassis and the four TT motors are here. The servo and drive functions are in the tree. The bench checks below are still open.
 
 ### Drive the SG92R
 
 - [ ] Connect the SG92R signal to PA8, header D7, on TIM1.
-- [ ] Set `PSC` to 79.
-- [ ] Set `ARR` to 19999.
-- [ ] Use a 50 Hz period.
-- [ ] Make the tick 1 µs.
-- [ ] Set the pulse from 1000 to 2000.
-- [ ] Sweep 1000 to 2000 in `servo_start_wave`.
+- [x] Set `PSC` to 79. `servo_init` does this.
+- [x] Set `ARR` to 19999. `servo_init` does this.
+- [x] Use a 50 Hz period.
+- [x] Make the tick 1 µs.
+- [x] Set the pulse from 1000 to 2000.
+- [x] Sweep 1000 to 2000 in `servo_start_wave`. `main` calls it. The horn check is not recorded.
 - [ ] Power the SG92R from 5 V.
 - [ ] Do not power the SG92R from 3.3 V.
 
@@ -177,10 +218,10 @@ For SG92R power, use the Nucleo 5 V pin while USB is connected. The USB power ba
 
 ### Write the drive functions
 
-- [ ] Do not leave `drive_set_speed` as a stub.
-- [ ] Do not leave `drive_stop` as a stub.
-- [ ] With no motors attached, change only the pins inside those two functions.
-- [ ] Print the left percent and the right percent on USART2.
+- [x] `drive_set_speed` sets the direction pins and the compare registers.
+- [x] `drive_stop` calls `drive_set_speed(0, 0)`.
+- [ ] With no motors attached, confirm the meter readings.
+- [x] Print the left percent and the right percent on USART2. The line is `left %d right %d`.
 
 ## Run the Friday demo on one Nucleo
 
@@ -238,5 +279,5 @@ Mon Nov 23 and Tue Nov 24 are the last hardware days before Thanksgiving.
 | --- | --- | --- |
 | Mon Nov 23 and Tue Nov 24 | Tethered drive and stop test, or ranging, the SG92R, and one clip | No record in this repository |
 | Week of Nov 30 | Untethered check, with VMOT on the AA pack and the Nucleo on the USB power bank | No record in this repository |
-| Week of Dec 7 | Each partner shows one part, then one full run | Ahead |
-| Dec 7 to Dec 11 | Demo lab | Ahead |
+| Week of Dec 7 | Servo wave and drive calls are in `main`. Meter, horn, and the full run are not recorded. | Open |
+| Dec 7 to Dec 11 | Demo lab | Open |

@@ -28,6 +28,11 @@
 #include "VL53L1X_api.h"
 #include "band.h"
 
+void motor_init(void);
+void drive_set_speed(int left_percent, int right_percent);
+void servo_init(void);
+void servo_start_wave(void);
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 
@@ -145,6 +150,12 @@ int main(void) {
 
 	tof_init();
 	i2c_scan();
+
+	motor_init();
+	drive_set_speed(0, 0);
+
+	servo_init();
+	servo_start_wave();
 	/* USER CODE END 2 */
 
 	/* Initialize leds */
