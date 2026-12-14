@@ -38,3 +38,6 @@ RemoteSystemsTempFiles/
 .DS_Store
 ._*
 Thumbs.db
+
+# Local decision logs. Not part of the project.
+.audit/
