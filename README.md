@@ -107,4 +107,4 @@ Copy those five files onto the microSD card as `mp3/0001.mp3` through `mp3/0005.
 
 ## Authors
 
-[Luis Woo](https://github.com/LuWo0) and [Andres](https://github.com/Andresben).
+[Luis Woo](https://github.com/LuWo0) and [Andres Benitez](https://github.com/Andresben).
