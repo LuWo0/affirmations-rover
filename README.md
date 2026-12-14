@@ -1,8 +1,8 @@
 # Affirmations rover
 
-A Nucleo-L476RG rover drives until a hand stays inside a measured distance band. It then stops, waves a servo, shows a speaking face, and plays one affirmation.
+The firmware drives a Nucleo-L476RG rover until a hand stays inside a measured distance band. It then stops, waves a servo, shows a speaking face, and plays one affirmation.
 
-The target is an STM32L476RG. This repository is an STM32CubeIDE project. `Drivers/` and `Middlewares/` are not in git. CubeIDE regenerates them from `affirmations-rover.ioc`.
+The target is an STM32L476RG. This repository is an STM32CubeIDE project. `Drivers/` is not in git.
 
 ## What the rover does
 
@@ -32,9 +32,9 @@ stateDiagram-v2
 
 ## Hardware
 
-The CPU clock is 80 MHz. HSI is 16 MHz, PLLM is 1, PLLN is 10, and PLLR divides by 2. Both APB prescalers are 1, so TIM1 and TIM3 see 80 MHz.
+The CPU clock is 80 MHz. HSI is 16 MHz, PLLM is 1, PLLN is 10, and PLLR divides by 2. Both APB prescalers are 1, so TIM1 and TIM3 see 80 MHz. `main` calls `SystemClock_Config`. It does not call `clock_init_80mhz` in `Core/Src/clock.c`.
 
-USART2 on PA2 and PA3 is the debug console.
+USART2 transmit on PA2 is the debug console, at 115200 baud. The USART2 receiver is not enabled.
 
 - NUCLEO-L476RG
 - Hiwonder chassis and four TT motors
@@ -46,7 +46,7 @@ USART2 on PA2 and PA3 is the debug console.
 - Adafruit 1313 speaker on the DFPlayer speaker pins
 - microSD card
 
-Do not power the DFPlayer Mini from the 3.3 V pin. PA9 and PA10 are not 5 V tolerant. Connect the speaker to the DFPlayer speaker pins, not to a Nucleo pin.
+Do not power the DFPlayer Mini from the 3.3 V pin. Connect the speaker to the DFPlayer speaker pins, not to a Nucleo pin.
 
 ## Pins
 
@@ -62,8 +62,7 @@ Do not power the DFPlayer Mini from the 3.3 V pin. PA9 and PA10 are not 5 V tole
 | DFPlayer BUSY | PB5 | GPIO input with pull-up. Low means a clip is playing |
 | I2C SCL | PB8 | I2C1 |
 | I2C SDA | PB9 | I2C1 |
-| Console TX | PA2 | USART2 |
-| Console RX | PA3 | USART2 |
+| Console TX | PA2 | USART2, 115200 baud, transmit only |
 
 `TIM3` uses prescaler 0 and auto-reload 3999. `TIM1` uses prescaler 79 and auto-reload 19999, so each tick is 1 µs. `servo_start_wave` starts at 1000 µs and adds 10 µs on each timer update until 2000 µs.
 
@@ -76,6 +75,7 @@ The firmware transmits on USART1. It does not enable the USART1 receiver.
 | File | Role |
 | --- | --- |
 | `Core/Src/main.c` | Clock, bring-up, and the ranging loop |
+| `Core/Src/clock.c` | Unused. `main` does not call it |
 | `Core/Src/rover.c` | Cruise, Speak, Occupied, and Clearing |
 | `Core/Src/motor.c` | TB6612 PWM and direction |
 | `Core/Src/servo.c` | Servo pulse and the one-shot wave |
@@ -89,11 +89,15 @@ The firmware transmits on USART1. It does not enable the USART1 receiver.
 
 Install STM32CubeIDE and the pack STM32Cube FW_L4 V1.18.2. The pack name is `ProjectManager.FirmwarePackage` in `affirmations-rover.ioc`.
 
-1. Open `affirmations-rover.ioc` in STM32CubeIDE.
-2. Generate code. CubeIDE writes `Drivers/` and `Middlewares/`.
+Do not run Generate Code. The includes in `Core/Src/main.c` sit outside the USER CODE markers. The `while` loop is not inside the marker pair CubeIDE writes. Generate Code would replace that custom code.
+
+`Drivers/` is not in git. The `.ioc` enables no middleware, so there is no `Middlewares/` tree. Copy `Drivers` from the installed STM32Cube FW_L4 V1.18.2 pack into this project. The Debug build includes `Drivers/STM32L4xx_HAL_Driver`, `Drivers/BSP/STM32L4xx_Nucleo`, and `Drivers/CMSIS`.
+
+1. Open this project in STM32CubeIDE.
+2. Copy that `Drivers` tree in if the folder is missing.
 3. Build the Debug configuration and flash the Nucleo.
 
-Leave `Drivers/`, `Middlewares/`, and `Debug/` untracked. Each machine regenerates or rebuilds them.
+Leave `Drivers/` and `Debug/` untracked.
 
 ## Put the clips on the card
 

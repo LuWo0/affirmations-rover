@@ -41,3 +41,6 @@ Thumbs.db
 
 # Local decision logs. Not part of the project.
 .audit/
+
+# Face sketches. The firmware frames live in Core/Src/oled.c.
+scratch/
