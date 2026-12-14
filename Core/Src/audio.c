@@ -1,8 +1,29 @@
 #include "audio.h"
+
+void audio_fill_frame(uint8_t cmd, uint16_t param, uint8_t frame[10]) {
+	uint16_t sum = (uint16_t) (0xFF + 0x06 + cmd + (param >> 8)
+			+ (param & 0xFF));
+	uint16_t checksum = (uint16_t) (0 - sum);
+
+	frame[0] = 0x7E;
+	frame[1] = 0xFF;
+	frame[2] = 0x06;
+	frame[3] = cmd;
+	frame[4] = 0x00;
+	frame[5] = (uint8_t) (param >> 8);
+	frame[6] = (uint8_t) param;
+	frame[7] = (uint8_t) (checksum >> 8);
+	frame[8] = (uint8_t) checksum;
+	frame[9] = 0xEF;
+}
+
+#ifndef HOST_AUDIO
 #include "main.h"
 
 static uint32_t play_ms;
 static uint8_t play_armed;
+
+#define PLAYER_GAP_MS 100
 
 void audio_init(void) {
 	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOAEN | RCC_AHB2ENR_GPIOBEN;
@@ -18,33 +39,37 @@ void audio_init(void) {
 	GPIOB->PUPDR = (GPIOB->PUPDR & ~GPIO_PUPDR_PUPD5) | GPIO_PUPDR_PUPD5_0;
 }
 
-void audio_play_track(uint16_t track) {
-	uint16_t sum = (uint16_t) (0xFF + 0x06 + 0x12 + (track >> 8)
-			+ (track & 0xFF));
-	uint16_t checksum = (uint16_t) (0 - sum);
+static void send_frame(uint8_t cmd, uint16_t param) {
 	uint8_t frame[10];
 
-	frame[0] = 0x7E;
-	frame[1] = 0xFF;
-	frame[2] = 0x06;
-	frame[3] = 0x12;
-	frame[4] = 0x00;
-	frame[5] = (uint8_t) (track >> 8);
-	frame[6] = (uint8_t) track;
-	frame[7] = (uint8_t) (checksum >> 8);
-	frame[8] = (uint8_t) checksum;
-	frame[9] = 0xEF;
-
+	audio_fill_frame(cmd, param, frame);
 	for (int i = 0; i < 10; i++) {
 		printf("%02X ", frame[i]);
 		while ((USART1->ISR & USART_ISR_TXE) == 0)
 			;
 		USART1->TDR = frame[i];
 	}
+	printf("\r\n");
+}
+
+static void wait_ms(uint32_t ms) {
+	uint32_t start = HAL_GetTick();
+
+	while ((HAL_GetTick() - start) < ms)
+		;
+}
+
+void audio_play_track(uint16_t track) {
+	/* After a clip ends, the DFPlayer ignores the next control command.
+	 * A volume query is not one of those, and the module drops a play
+	 * that follows another command by less than 100 ms. */
+	if (play_armed) {
+		send_frame(0x43, 0);
+		wait_ms(PLAYER_GAP_MS);
+	}
+	send_frame(0x12, track);
 	play_ms = HAL_GetTick();
 	play_armed = 1;
-	printf("\r\n");
-
 }
 
 int audio_is_busy(void) {
@@ -56,3 +81,4 @@ int audio_is_busy(void) {
 	}
 	return 0;
 }
+#endif

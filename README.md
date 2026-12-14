@@ -49,7 +49,7 @@ After `MX_GPIO_Init`, `main` calls these functions in this order.
 4. `tof_init` and `i2c_scan`
 5. `motor_init`, `servo_init`, and `rover_init`
 
-`rover_init` drives both sides at 40 percent. The loop prints millimeters and calls `rover_on_sample`. Five samples from 235 mm to 520 mm print `trigger`, stop the motors, show the speaking face, run `servo_start_wave` once, and play affirmation track 1. The clip must finish, the hand must leave the band, and the band must stay clear for 500 ms before the rover drives again. A second hand during the clip does not play another track. There is no `motor.h` and no `servo.h`. The drive and servo prototypes are in `rover.c`. The hardware run of this path is not recorded.
+`rover_init` drives both sides at 100 percent. The loop prints millimeters and calls `rover_on_sample`. Five samples from 235 mm to 520 mm print `trigger`, stop the motors, show the speaking face, run `servo_start_wave` once, and play one affirmation track chosen at random from the 5 rows on the card. The clip must finish, the hand must leave the band, and the band must stay clear for 500 ms before the rover drives again. A second hand during the clip does not play another track. There is no `motor.h` and no `servo.h`. The drive and servo prototypes are in `rover.c`. The hardware run of this path is not recorded.
 
 ### Driver pins
 
@@ -121,7 +121,8 @@ The STEMMA boards already have pull-ups. Do not add pull-up resistors. The OLED 
 
 - [x] Reserve 12 tracks in `affirmations.c`.
 - [x] Store a track number on every row.
-- [ ] Store a spoken sentence on every row. Tracks 1 and 2 have text. Tracks 3 through 12 are empty.
+- [x] Store a spoken sentence on every row.
+- [ ] Record track 2. `Audio/0003.mp3` through `Audio/0012.mp3` are recorded.
 - [x] Copy `mp3/0001.mp3` onto the microSD card. The repo copy is `Audio/0001.mp3`.
 - [ ] Copy the later tracks onto the card.
 - [x] Log the `audio_play_track` bytes on USART2. The terminal showed `7E FF 06 12 00 00 01 FE E8 EF`.

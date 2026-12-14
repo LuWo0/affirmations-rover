@@ -7,8 +7,9 @@
 #include "oled.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 
-#define CRUISE_PERCENT 40
+#define CRUISE_PERCENT 99
 #define CLEAR_MS 500
 
 void drive_set_speed(int left_percent, int right_percent);
@@ -34,8 +35,18 @@ static void enter_cruise(void) {
 	drive_set_speed(CRUISE_PERCENT, CRUISE_PERCENT);
 }
 
+static uint32_t speak_entropy(void) {
+	static uint8_t seeded = 0;
+
+	if (!seeded) {
+		srand(HAL_GetTick());
+		seeded = 1;
+	}
+	return (uint32_t)rand();
+}
+
 static void enter_speak(void) {
-	const Affirmation *line = affirmation_at(0);
+	const Affirmation *line = affirmation_pick(speak_entropy());
 
 	state = SPEAK;
 	drive_stop();
@@ -43,8 +54,8 @@ static void enter_speak(void) {
 	servo_start_wave();
 	if (line != NULL) {
 		audio_play_track(line->track);
+		printf("trigger %u\r\n", line->track);
 	}
-	printf("trigger\r\n");
 }
 
 void rover_init(void) {
